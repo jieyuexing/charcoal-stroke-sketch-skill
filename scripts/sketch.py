@@ -287,7 +287,7 @@ def debug_overlay(img: Image.Image, strokes: list, s: float, ref: str | None = N
             d.text((2, y + 2), str(v), fill=(0, 90, 220, 255), font=font)
     for i, st in enumerate(strokes):
         p = st.get("pts", [st.get("center") or st.get("at")])[0]
-        d.text((p[0] * s + 3, p[1] * s - 6), str(i), fill=(220, 30, 30, 255), font=font)
+        d.text((p[0] * s + 3, p[1] * s - 6), str(st.get("id", i)), fill=(220, 30, 30, 255), font=font)
         d.ellipse([p[0] * s - 2, p[1] * s - 2, p[0] * s + 2, p[1] * s + 2], fill=(220, 30, 30, 255))
     return img
 
