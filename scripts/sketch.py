@@ -122,7 +122,7 @@ class Canvas:
         if len(pts) == 1:
             pts = np.vstack([pts, pts + 0.01])
         jit = st.get("jitter", 0) * self.s
-        curve = catmull_rom(pts)
+        curve = catmull_rom(pts) if st.get("smooth", True) else pts  # smooth:false 保留折角
         R_max = float(w_in.max()) / 2
         P, t, length = resample(curve, max(0.6, 0.12 * R_max))
         if jit > 0 and length > 0:
