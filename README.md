@@ -5,7 +5,9 @@
 
 *A code-driven charcoal sketch tool packaged as an agent skill: the agent writes strokes as JSON, renders them on grey paper, looks at the result and revises.*
 
-![三张样张](samples/contact-sheet.jpg)
+![四张样张](samples/contact-sheet.jpg)
+
+麻雀、猫、野兔是编写本技能时画的；苍鹭是盲测：另开一个智能体，只给它 SKILL.md，让它画没见过的题材，一轮迭代后的成品。
 
 > 受 [@fofrAI](https://x.com/fofrAI) 公开展示的 “Neon sketches with code, from custom stroke tooling”（Gemini 4 Neon 用自定义笔触工具画的素描）启发的**独立复现**。
 > 原作者没有公开源码或 prompt，本仓库不是官方实现，代码与样张全部由本仓库自行编写和渲染。
@@ -47,7 +49,7 @@ uv run scripts/sketch.py board -o board.jpg                                     
 | `SKILL.md` | 技能说明：何时用、命令、分层画法、自评清单 |
 | `scripts/sketch.py` | 渲染器（numpy + Pillow） |
 | `references/stroke-format.md` | 笔画 JSON 格式 |
-| `examples/*.json` | 麻雀、虎斑猫、野兔三份完整笔画 |
+| `examples/*.json` | 麻雀、虎斑猫、野兔、苍鹭四份完整笔画 |
 | `samples/` | 上述笔画与测试板的渲染结果 |
 
 ## 许可
