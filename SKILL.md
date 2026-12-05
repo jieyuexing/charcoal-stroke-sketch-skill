@@ -21,6 +21,7 @@ uv run $S/scripts/sketch.py render drawing.json -o out.jpg            # 正式�
 uv run $S/scripts/sketch.py render drawing.json -o dbg.png --debug --width 900   # 叠加 50 单位网格与笔画序号
 uv run $S/scripts/sketch.py render drawing.json -o layer.png --upto 12           # 只渲前 12 笔，分层检查
 uv run $S/scripts/sketch.py render drawing.json -o alt.jpg --seed 9              # 换一组颗粒
+uv run $S/scripts/sketch.py render drawing.json -o ref.png --ref photo.png --width 900  # 参考图垫底的调试图
 uv run $S/scripts/sketch.py board -o board.jpg                                   # 笔触测试板
 ```
 
@@ -44,6 +45,15 @@ uv run $S/scripts/sketch.py board -o board.jpg                                  
    - 线是否太多太“卡通”：素描靠块面，线只做点睛。
    - 有无多余的灰团、硬切边、穿帮的笔画。用 `--upto` 定位是哪一笔。
 5. 迭代 2–3 轮，交付最终图片和 JSON。如实说明还不满意的地方。
+
+## 照参考写生（`--ref`）
+
+用户给了自己有权使用的参考图（自家角色、照片）时，可以用 `--ref` 把参考拉伸到画布大小、半透明垫在调试图下面，对照着定位落笔：
+
+- 只出现在调试图里（自动开启 `--debug`），正式渲染不含参考的任何像素。
+- 垫参考时忽略顶层 `transform`，笔画坐标与参考一一对应；写完后再用 `transform` 留边。
+- 仍然由你逐笔落笔；不要从参考里自动提取轮廓或色块。别人的作品不要拿来描。
+- 贴脸裁切的头像：头发、肩膀直接画出画布，不要把画框边当轮廓；脸不铺底色，纸白就是亮面，暗面用小块 `mass`（`grain` 0.3–0.5、`soft` 15–25）按眼窝、鼻侧、背光颊、唇下、颌下铺。
 
 ## 示例
 

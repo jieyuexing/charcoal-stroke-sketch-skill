@@ -7,7 +7,7 @@
 
 坐标系：画布宽固定为 1000 个设计单位，高 = 1000 / 宽高比；原点在左上角。
 用法：
-    python sketch.py render drawing.json -o out.png [--width 1200] [--upto N] [--debug]
+    python sketch.py render drawing.json -o out.png [--width 1200] [--upto N] [--debug] [--ref ref.png]
     python sketch.py board -o board.png      # 笔触测试板
 """
 from __future__ import annotations
@@ -264,8 +264,11 @@ class Canvas:
         return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
-def debug_overlay(img: Image.Image, strokes: list, s: float) -> Image.Image:
+def debug_overlay(img: Image.Image, strokes: list, s: float, ref: str | None = None) -> Image.Image:
     img = img.convert("RGB")
+    if ref:  # 参考图只垫在调试图里，正式渲染不含参考像素
+        r = Image.open(ref).convert("RGB").resize(img.size, Image.LANCZOS)
+        img = Image.blend(img, r, 0.5)
     d = ImageDraw.Draw(img, "RGBA")
     W, H = img.size
     try:
@@ -307,10 +310,11 @@ def transform(st: dict, tf: dict) -> dict:
     return st
 
 
-def render(doc: dict, width: int, upto: int | None = None, debug: bool = False) -> Image.Image:
+def render(doc: dict, width: int, upto: int | None = None, debug: bool = False,
+           ref: str | None = None) -> Image.Image:
     cv = Canvas(doc.get("canvas", {}), width)
     strokes = [st for st in doc["strokes"] if isinstance(st, dict) and not st.get("skip")]
-    if "transform" in doc:
+    if "transform" in doc and not ref:  # 垫参考图时用原始坐标，才能和参考对齐
         strokes = [transform(st, doc["transform"]) for st in strokes]
     if upto is not None:
         strokes = strokes[:upto]
@@ -318,7 +322,7 @@ def render(doc: dict, width: int, upto: int | None = None, debug: bool = False) 
     for st in strokes:
         cv.add(st, defaults)
     img = cv.image()
-    return debug_overlay(img, strokes, cv.s) if debug else img
+    return debug_overlay(img, strokes, cv.s, ref) if debug else img
 
 
 def board() -> dict:
@@ -352,6 +356,7 @@ def main(argv=None):
     r.add_argument("--upto", type=int, help="只渲前 N 笔，用于分层检查")
     r.add_argument("--debug", action="store_true", help="叠加坐标网格与笔画序号")
     r.add_argument("--seed", type=int, help="覆盖 canvas.seed，换一组颗粒")
+    r.add_argument("--ref", help="调试时垫在下面的参考图（拉伸到画布大小，需配合 --debug）")
     b = sub.add_parser("board", help="渲染笔触测试板")
     b.add_argument("-o", "--out", required=True)
     b.add_argument("--width", type=int, default=1200)
@@ -362,7 +367,7 @@ def main(argv=None):
         doc = json.loads(Path(a.drawing).read_text(encoding="utf-8"))
         if a.seed is not None:
             doc.setdefault("canvas", {})["seed"] = a.seed
-        render(doc, a.width, a.upto, a.debug).save(a.out)
+        render(doc, a.width, a.upto, a.debug or bool(a.ref), a.ref).save(a.out)
     print(a.out)
 
 
