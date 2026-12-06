@@ -243,11 +243,11 @@ class Canvas:
             alpha = F * st["density"]
         alpha = np.clip(alpha * st["tone"], 0, 1)
         sl = self.T[y0:y1, x0:x1]
-        to = 1.0 if tool == "erase" else st.get("to")
+        to = st.get("to", 1.0 if tool == "erase" else None)
         if to is None:
             sl *= 1 - alpha
         else:  # 盖色：朝目标明度推（1 为纸白），能盖住已有的深色
-            sl += (to - sl) * alpha
+            sl += (min(max(float(to), 0.0), 1.0) - sl) * alpha
 
     def image(self) -> Image.Image:
         H, W = self.H, self.W
