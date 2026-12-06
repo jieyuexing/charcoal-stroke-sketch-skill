@@ -97,6 +97,7 @@ class Canvas:
         self.grain_px = cfg.get("grain_size", 0.85) * max(1.0, self.s)
         self.T = np.ones((self.H, self.W), np.float32)  # 透光率，1 = 纸白
         self.bank = [self._grain_field() for _ in range(6)]
+        self.masks = {}  # 带 id 的 mass 形状场，供后面的笔 clip
 
     def _grain_field(self):
         n = self.rng.random((self.H, self.W)).astype(np.float32)
@@ -206,9 +207,6 @@ class Canvas:
             ImageFilter.GaussianBlur(max(2.0, soft * 0.6)))
         wob = (np.asarray(wob, np.float32) / 255.0 - 0.5) * 2.5
         F = np.clip(F + wob * F * (1 - F) * 2, 0, 1)
-        if "pressure" in st:  # 多边形用 pressure 做从上到下的渐变 [顶, 底]
-            pr = np.asarray(st["pressure"], np.float32)
-            F *= np.interp(np.linspace(0, 1, F.shape[0]), np.linspace(0, 1, len(pr)), pr)[:, None]
         return F, (y0, y1, x0, x1)
 
     # ---------- 合成 ----------
@@ -228,10 +226,24 @@ class Canvas:
         if res is None:
             return
         F, (y0, y1, x0, x1) = res
+        if tool == "mass" and "id" in st:  # 蒙版只取形状，不含 pressure 渐变
+            self.masks[st["id"]] = res
+        if tool in ("mass", "shadow") and "pressure" in st:  # 从上到下的渐变 [顶, 底]
+            pr = np.asarray(st["pressure"], np.float32)
+            F = F * np.interp(np.linspace(0, 1, F.shape[0]), np.linspace(0, 1, len(pr)), pr)[:, None]
         if st.get("blur"):
             r = st["blur"] * float(np.max(st["w"])) * self.s / 2
             F = np.asarray(Image.fromarray((F * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)),
                            np.float32) / 255
+        if "clip" in st:  # 只在前面某块 mass 的形状里显示，羽化跟随那块 mass 的 soft
+            if st["clip"] not in self.masks:
+                raise ValueError(f"clip 引用的 {st['clip']!r} 不是前面带该 id 的 mass")
+            M, (my0, my1, mx0, mx1) = self.masks[st["clip"]]
+            clip = np.zeros_like(F)
+            oy0, oy1, ox0, ox1 = max(y0, my0), min(y1, my1), max(x0, mx0), min(x1, mx1)
+            if oy1 > oy0 and ox1 > ox0:
+                clip[oy0 - y0:oy1 - y0, ox0 - x0:ox1 - x0] = M[oy0 - my0:oy1 - my0, ox0 - mx0:ox1 - mx0]
+            F = F * clip
         g = st["grain"]
         if g > 0:
             noise = self.grain(y0, y1, x0, x1)
