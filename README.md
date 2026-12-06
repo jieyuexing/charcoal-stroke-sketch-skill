@@ -52,6 +52,7 @@ uv run scripts/sketch.py board -o board.jpg                                     
 | `references/stroke-format.md` | 笔画 JSON 格式 |
 | `examples/*.json` | 麻雀、虎斑猫、野兔、苍鹭四份完整笔画 |
 | `samples/` | 上述笔画与测试板的渲染结果 |
+| `tests/` | 回归测试：样张逐像素不变、`clip` 语义；`uv run --with numpy --with pillow python -m unittest discover -s tests` |
 
 ## 许可
 
