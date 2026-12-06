@@ -1,4 +1,4 @@
-# skill-charcoal-stroke-sketch
+# charcoal-stroke-sketch-skill
 
 用代码笔触画浅灰纸上的炭笔素描：颗粒侧锋、干笔断边、收尖深线、灰抹与地面阴影。
 它是一个智能体 Skill：智能体按题材写笔画 JSON，渲染、看图、再改，迭代出一张素描。
@@ -19,7 +19,7 @@
 
 ```bash
 # 作为 Claude Code / 兼容 Agent Skills 的智能体技能安装
-git clone https://github.com/jieyuexing/skill-charcoal-stroke-sketch ~/.claude/skills/charcoal-stroke-sketch
+git clone https://github.com/jieyuexing/charcoal-stroke-sketch-skill ~/.claude/skills/charcoal-stroke-sketch
 ```
 
 `scripts/sketch.py` 带 PEP 723 依赖声明，用 [uv](https://docs.astral.sh/uv/) 可直接运行；不用 uv 时先 `pip install numpy pillow`。
