@@ -223,11 +223,16 @@ class Canvas:
             res = self.path_field(dict(st, pts=[st["at"]], taper=[0, 0], jitter=0))
         else:
             res = self.path_field(st)
-        if res is None:
+        mask = None
+        if "clip" in st:  # 只在前面某块 mass 的形状里显示，羽化跟随那块 mass 的 soft
+            if not isinstance(st["clip"], str) or st["clip"] not in self.masks:
+                raise ValueError(f"clip 引用的 {st['clip']!r} 不是前面带该 id 的 mass")
+            mask = self.masks[st["clip"]]
+        if tool == "mass" and isinstance(st.get("id"), str):  # 蒙版只取形状，不含 pressure；整块出画记为 None
+            self.masks[st["id"]] = res
+        if res is None or ("clip" in st and mask is None):
             return
         F, (y0, y1, x0, x1) = res
-        if tool == "mass" and "id" in st:  # 蒙版只取形状，不含 pressure 渐变
-            self.masks[st["id"]] = res
         if tool in ("mass", "shadow") and "pressure" in st:  # 从上到下的渐变 [顶, 底]
             pr = np.asarray(st["pressure"], np.float32)
             F = F * np.interp(np.linspace(0, 1, F.shape[0]), np.linspace(0, 1, len(pr)), pr)[:, None]
@@ -235,10 +240,8 @@ class Canvas:
             r = st["blur"] * float(np.max(st["w"])) * self.s / 2
             F = np.asarray(Image.fromarray((F * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)),
                            np.float32) / 255
-        if "clip" in st:  # 只在前面某块 mass 的形状里显示，羽化跟随那块 mass 的 soft
-            if st["clip"] not in self.masks:
-                raise ValueError(f"clip 引用的 {st['clip']!r} 不是前面带该 id 的 mass")
-            M, (my0, my1, mx0, mx1) = self.masks[st["clip"]]
+        if mask is not None:
+            M, (my0, my1, mx0, mx1) = mask
             clip = np.zeros_like(F)
             oy0, oy1, ox0, ox1 = max(y0, my0), min(y1, my1), max(x0, mx0), min(x1, mx1)
             if oy1 > oy0 and ox1 > ox0:
