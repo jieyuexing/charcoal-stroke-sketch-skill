@@ -8,7 +8,7 @@ The coding agent writes strokes as declarative JSON (broad grainy charcoal passe
 
 ![Four rendered charcoal sketch examples: sparrow, tabby cat, hare, and a blind-test heron](samples/contact-sheet.jpg)
 
-<sub>The sparrow, cat, and hare were drawn while authoring the skill; the **heron** (bottom-right) is a blind test — a fresh agent given only `SKILL.md` and an unseen subject, after one visual self-critique round.</sub>
+<sub>The sparrow, cat, and hare were drawn while authoring the skill; the **heron** (far-right) is a blind test — a fresh agent given only `SKILL.md` and an unseen subject, after one visual self-critique round.</sub>
 
 > Independent open-source reproduction inspired by [@fofrAI](https://x.com/fofrAI)'s public post *"Neon sketches with code, from custom stroke tooling"* (charcoal sketches drawn by Gemini 4 Neon via custom stroke tooling). The original author did not release code or prompts; this repository is unaffiliated and all code, prompts, and sample sketches here were authored and rendered from scratch. ("Neon" refers to the model name, not neon lighting.)
 
