@@ -1,63 +1,66 @@
 # charcoal-stroke-sketch-skill
 
-用代码笔触画浅灰纸上的炭笔素描：颗粒侧锋、干笔断边、收尖深线、灰抹与地面阴影。
-它是一个智能体 Skill：智能体按题材写笔画 JSON，渲染、看图、再改，迭代出一张素描。
+**English** | [中文](README.zh-CN.md)
 
-*A code-driven charcoal sketch tool packaged as an agent skill: the agent writes strokes as JSON, renders them on grey paper, looks at the result and revises.*
+**Code-driven charcoal sketches on grey paper — packaged as an Agent Skill (zero diffusion models, zero photo filters).**
 
-![四张样张](samples/contact-sheet.jpg)
+The coding agent writes strokes as declarative JSON (broad grainy charcoal passes, dry-brush breaks, tapered dark contours, smudges, and ground shadows), `scripts/sketch.py` renders them with `numpy` + `Pillow`, and the agent inspects the image and iterates 2–3 rounds to finish the drawing.
 
-麻雀、猫、野兔是编写本技能时画的；苍鹭是盲测：另开一个智能体，只给它 SKILL.md，让它画没见过的题材，一轮迭代后的成品。
+![Four rendered charcoal sketch examples: sparrow, tabby cat, hare, and a blind-test heron](samples/contact-sheet.jpg)
 
-> 受 [@fofrAI](https://x.com/fofrAI) 公开展示的 “Neon sketches with code, from custom stroke tooling”（Gemini 4 Neon 用自定义笔触工具画的素描）启发的**独立复现**。
-> 原作者没有公开源码或 prompt，本仓库不是官方实现，代码与样张全部由本仓库自行编写和渲染。
-> 这里的 “Neon” 是模型名，和霓虹灯效果无关。
+<sub>The sparrow, cat, and hare were drawn while authoring the skill; the **heron** (bottom-right) is a blind test — a fresh agent given only `SKILL.md` and an unseen subject, after one visual self-critique round.</sub>
 
-## 安装
+> Independent open-source reproduction inspired by [@fofrAI](https://x.com/fofrAI)'s public post *"Neon sketches with code, from custom stroke tooling"* (charcoal sketches drawn by Gemini 4 Neon via custom stroke tooling). The original author did not release code or prompts; this repository is unaffiliated and all code, prompts, and sample sketches here were authored and rendered from scratch. ("Neon" refers to the model name, not neon lighting.)
 
-依赖只有 Python ≥ 3.9、`numpy`、`pillow`。
+## Install
+
+Requires only Python >= 3.9, `numpy`, and `pillow` (`scripts/sketch.py` includes PEP 723 inline metadata so `uv run` handles dependencies automatically):
 
 ```bash
-# 作为 Claude Code / 兼容 Agent Skills 的智能体技能安装
+# Install into Claude Code, Codex, Cursor, Gemini CLI, OpenCode, etc.
+npx skills add jieyuexing/charcoal-stroke-sketch-skill
+```
+
+Or clone directly into your agent's skill directory:
+
+```bash
 git clone https://github.com/jieyuexing/charcoal-stroke-sketch-skill ~/.claude/skills/charcoal-stroke-sketch
 ```
 
-`scripts/sketch.py` 带 PEP 723 依赖声明，用 [uv](https://docs.astral.sh/uv/) 可直接运行；不用 uv 时先 `pip install numpy pillow`。
+Without [uv](https://docs.astral.sh/uv/), install dependencies once with `pip install numpy pillow`.
 
-## 生成
+## Render & use
 
 ```bash
-cd ~/.claude/skills/charcoal-stroke-sketch
 uv run scripts/sketch.py render examples/cat.json -o cat.jpg
-uv run scripts/sketch.py render examples/cat.json -o cat-debug.png --debug --width 900  # 网格 + 笔画序号
-uv run scripts/sketch.py board -o board.jpg                                           # 笔触测试板
+uv run scripts/sketch.py render examples/cat.json -o cat-debug.png --debug --width 900  # 50-unit grid + stroke indices
+uv run scripts/sketch.py board -o board.jpg                                           # brush test board
 ```
 
-让智能体画新题材：直接说「用 charcoal-stroke-sketch 画一只站在石头上的苍鹭」，它会按 [SKILL.md](SKILL.md) 的流程写笔画、渲染、自评、再改。笔画格式见 [references/stroke-format.md](references/stroke-format.md)。
+Ask your coding agent for a new subject (e.g. *"Use charcoal-stroke-sketch to draw a heron standing on a rock"*). It will follow [SKILL.md](SKILL.md) to compose strokes, render a debug grid, inspect the output, and refine it. Full JSON schema: [references/stroke-format.md](references/stroke-format.md).
 
-## 怎么做出炭笔质感
+## How the charcoal texture works
 
-- 每一笔先算覆盖场：沿平滑后的路径盖圆形印章，带起收笔压力、手抖和顺笔方向的干笔断裂。
-- 写了 `clip` 的笔，覆盖场先乘上指定 `mass` 的形状，只在形状里显示。
-- 覆盖场与随机颗粒场做阈值比较，覆盖越弱斑点越稀，边缘自然消融成颗粒；每粒深浅再随机一次。
-- 每笔默认用透光率相乘叠加，重叠处变深；写了 `to` 的笔改为朝目标明度盖色，能把浅色盖在深色上。炭色下限约 RGB 20，不用纯黑。
-- 纸面是暖/冷浅灰加低频斑驳、细纤维噪声和轻微暗角。
+- **Coverage field per stroke:** stamps circular brush footprints along smoothed paths with tapered start/end pressure, hand jitter, and directional dry-brush gaps.
+- **Shape clipping (`clip`):** multiplies a stroke's coverage field by a named `mass` silhouette so shading stays cleanly inside the form.
+- **Paper grain threshold:** compares coverage against a random grain field so faint edges dissolve naturally into speckles, with per-grain tone variation.
+- **Multiplicative & opaque layering:** strokes darken multiplicatively by default; strokes with `to` paint toward a target luminance so lighter strokes can lift over dark areas. Charcoal floor sits around RGB 20 (never flat pure black) over warm/cool textured paper with subtle vignette.
 
-## 已知限制
+## Known limitations
 
-- 颗粒是点状的，没有方向：每一笔最后都和同一张随机颗粒场比阈值，所以大面积调子放大看是一团团颗粒点，出不来炭条顺着笔走的拉丝。`dry` 只能让覆盖时浓时淡，改不了颗粒形状。以后如果加顺笔方向的颗粒，会作为新的可选字段，旧 JSON 不受影响。
+- **Isotropic dot grain:** every stroke thresholds against the same non-directional grain field, so large shaded patches show clustered speckles up close rather than directional charcoal streaks along the stroke path. `dry` modulates stroke density along the path, not grain shape. If directional grain is added later, it will be an optional field keeping existing JSON backwards-compatible.
 
-## 目录
+## Repository layout
 
-| 路径 | 内容 |
+| Path | Role |
 | --- | --- |
-| `SKILL.md` | 技能说明：何时用、命令、分层画法、自评清单 |
-| `scripts/sketch.py` | 渲染器（numpy + Pillow） |
-| `references/stroke-format.md` | 笔画 JSON 格式 |
-| `examples/*.json` | 麻雀、虎斑猫、野兔、苍鹭四份完整笔画 |
-| `samples/` | 上述笔画与测试板的渲染结果 |
-| `tests/` | 回归测试：样张逐像素不变、`clip` 语义；`uv run --with numpy --with pillow python -m unittest discover -s tests` |
+| `SKILL.md` | Agent skill workflow, layered sketching rules, and self-critique checklist (Chinese) |
+| `scripts/sketch.py` | Stroke renderer (`numpy` + `Pillow`, PEP 723) |
+| `references/stroke-format.md` | Stroke JSON schema reference |
+| `examples/*.json` | Four complete stroke drawings (sparrow, cat, hare, heron) |
+| `samples/` | Rendered examples and brush test board |
+| `tests/` | Pixel-exact regression & `clip` tests: `uv run --with numpy --with pillow python -m unittest discover -s tests` |
 
-## 许可
+## License
 
-MIT
+[MIT](LICENSE)
